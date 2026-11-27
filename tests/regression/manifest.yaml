@@ -1,0 +1,35 @@
+scenarios:
+  - name: normal_blinks
+    log: data/normal_blinks_log.csv
+    labels: data/normal_blinks_labels.csv
+    min_f1: null
+    max_fp_per_hour: 0.0
+    max_latency_s: null
+
+  - name: long_closure
+    log: data/long_closure_log.csv
+    labels: data/long_closure_labels.csv
+    min_f1: 0.95
+    max_fp_per_hour: 0.0
+    max_latency_s: 2.0
+
+  - name: yawns_and_talking
+    log: data/yawns_and_talking_log.csv
+    labels: data/yawns_and_talking_labels.csv
+    min_f1: 0.95
+    max_fp_per_hour: 0.0
+    max_latency_s: 9.0
+
+  - name: head_nod_and_distract
+    log: data/head_nod_and_distract_log.csv
+    labels: data/head_nod_and_distract_labels.csv
+    min_f1: 0.95
+    max_fp_per_hour: 0.0
+    max_latency_s: 3.5
+
+  - name: no_face_dark
+    log: data/no_face_dark_log.csv
+    labels: data/no_face_dark_labels.csv
+    min_f1: 0.95
+    max_fp_per_hour: 0.0
+    max_latency_s: 3.5

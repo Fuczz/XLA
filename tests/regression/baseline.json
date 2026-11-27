@@ -1,0 +1,42 @@
+{
+  "normal_blinks": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 0,
+    "f1": null,
+    "fp_per_hour": 0.0,
+    "latency_mean": null
+  },
+  "long_closure": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0,
+    "fp_per_hour": 0.0,
+    "latency_mean": 1.0
+  },
+  "yawns_and_talking": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0,
+    "fp_per_hour": 0.0,
+    "latency_mean": 8.5
+  },
+  "head_nod_and_distract": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0,
+    "fp_per_hour": 0.0,
+    "latency_mean": 2.5
+  },
+  "no_face_dark": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "f1": 1.0,
+    "fp_per_hour": 0.0,
+    "latency_mean": 3.0
+  }
+}

@@ -1,0 +1,3 @@
+# Thư viện tùy chọn cho suy luận nhẹ / thiết bị biên và đo hiệu năng (Giai đoạn 9)
+onnxruntime>=1.17    # chạy --backend onnx mà không cần torch/ultralytics
+psutil>=5.9          # tùy chọn: đo CPU%, RAM, nhiệt độ trong profiler/benchmark

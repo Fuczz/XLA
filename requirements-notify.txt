@@ -1,0 +1,4 @@
+# Thư viện tùy chọn cho các kênh thông báo và vẽ tiếng Việt (Giai đoạn 8)
+Pillow>=10.0         # tùy chọn: vẽ tiếng Việt có dấu trên overlay OpenCV
+paho-mqtt>=1.6       # tùy chọn: đẩy cảnh báo qua MQTT
+gpiozero>=2.0        # tùy chọn: điều khiển LED/còi trên Raspberry Pi

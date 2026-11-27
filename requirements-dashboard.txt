@@ -1,0 +1,3 @@
+# Thư viện tùy chọn cho Dashboard (Giai đoạn 4)
+streamlit>=1.32
+pyttsx3>=2.90  # tùy chọn: đọc cảnh báo bằng giọng nói khi DANGER kéo dài (bậc 3)

@@ -1,0 +1,6 @@
+# Python 3.9 - 3.12 (mediapipe chưa hỗ trợ tốt bản mới hơn)
+ultralytics>=8.2.0      # YOLOv8 (kéo theo torch, torchvision)
+opencv-python>=4.8
+numpy>=1.24
+PyYAML>=6.0
+mediapipe>=0.10         # backend baseline để chạy webcam ngay, chưa cần train

@@ -1,0 +1,216 @@
+backend: yolo
+source: 0
+frame_width: 640
+frame_height: 480
+mirror: true
+yolo:
+  weights: models/best.pt
+  imgsz: 640
+  iou: 0.5
+  device: ''
+  conf:
+    face: 0.69
+    eye_open: 0.71
+    eye_closed: 0.15
+    mouth_closed: 0.49
+    yawn: 0.53
+onnx:
+  weights: models/best.onnx
+  imgsz: 640
+  iou: 0.5
+  providers:
+  - cpu
+  num_threads: 0
+  conf:
+    face: 0.69
+    eye_open: 0.71
+    eye_closed: 0.15
+    mouth_closed: 0.49
+    yawn: 0.53
+mediapipe:
+  ear_thresh: 0.21
+  mar_thresh: 0.6
+  calib_ear_ratio: 0.7
+  calib_duration_s: 6.0
+  head_pose_alpha: 0.4
+  pitch0: 0.0
+  yaw0: 0.0
+  max_num_faces: 1
+temporal:
+  window_s: 60.0
+  perclos_min_window_s: 15.0
+  eye_gap_tol_s: 0.15
+  blink_min_s: 0.05
+  blink_max_s: 0.5
+  warn_closed_s: 1.0
+  danger_closed_s: 2.0
+  perclos_warn: 0.15
+  perclos_danger: 0.3
+  blink_rate_high: 35.0
+  mouth_gap_tol_s: 0.3
+  yawn_min_s: 1.5
+  yawn_window_s: 300.0
+  yawn_warn_count: 2
+  no_face_warn_s: 3.0
+  clear_s: 3.0
+  head_gap_tol_s: 0.25
+  nod_pitch_deg: 20.0
+  nod_min_s: 0.4
+  nod_window_s: 60.0
+  nod_warn_count: 3
+  head_down_warn_s: 2.0
+  head_down_danger_s: 4.0
+  distract_yaw_deg: 35.0
+  distract_warn_s: 3.0
+  fast_blink_max_s: 0.3
+  slow_blink_max_s: 1.0
+  slow_blink_warn_count: 3
+  blink_dur_warn_s: 0.35
+  blink_dur_min_samples: 5
+  blocked_brightness: 25.0
+  blocked_contrast: 10.0
+  turned_yaw_deg: 50.0
+  turned_yaw_memory_s: 3.0
+  mouth_occl_s: 5.0
+alert:
+  sound: true
+  warn_cooldown_s: 6.0
+  danger_cooldown_s: 2.5
+  escalate_s: 10.0
+  max_alerts_per_10min: 8
+  ack_pause_s: 30.0
+  fault_no_frame_s: 3.0
+  min_fps: 5.0
+  low_fps_fault_s: 5.0
+  fault_cooldown_s: 10.0
+  tts_enabled: true
+collect:
+  out_dir: datasets/raw
+  every: 5
+  min_frame_diff: 4.0
+  uncertain_low: 0.3
+  uncertain_high: 0.55
+  conflict_conf: 0.3
+  max_per_minute: 30
+  min_box_size_norm: 0.005
+score:
+  decision_mode: rules
+  alpha: 0.35
+  score_warn: 40.0
+  score_danger: 70.0
+  acute_danger_floor: 85.0
+  learned_weights_path: ''
+  weights:
+    perclos: 0.25
+    closed_s: 0.3
+    slow_blink: 0.12
+    yawn: 0.1
+    nod: 0.13
+    blink_rate: 0.05
+    blink_dur: 0.05
+lighting:
+  enabled: false
+  low_threshold: 65.0
+  ir_channel_diff_max: 5.0
+  mode_hold_s: 2.0
+  clip_limit: 2.0
+  tile_grid: 8
+  overrides:
+    LOW:
+      ear_offset: -0.01
+      yolo_conf_offset: -0.05
+    IR:
+      ear_offset: -0.015
+      yolo_conf_offset: -0.05
+eyewear:
+  eyewear_hold_s: 3.0
+  sunglasses_brightness_ratio: 0.55
+  sunglasses_max_std: 25.0
+  not_monitored_s: 5.0
+driver_select:
+  driver_roi:
+  - 0.0
+  - 0.0
+  - 1.0
+  - 1.0
+  switch_hold_s: 2.0
+  iou_sticky_min: 0.25
+adaptive:
+  enabled: false
+  alpha: 0.02
+  learn_s: 10.0
+  max_drift: 0.05
+  ear_min: 0.12
+  ear_max: 0.3
+  yolo_conf_min: 0.2
+  yolo_conf_max: 0.8
+  max_yaw_deg: 15.0
+  yolo_margin: 0.05
+clip:
+  enabled: false
+  out_dir: clips
+  pre_s: 5.0
+  post_s: 5.0
+  clip_cooldown_s: 60.0
+  max_buffer_mb: 32.0
+  blur_face: false
+  retention_days: 7
+  max_gb: 1.0
+  fps: 15.0
+ui:
+  language: en
+  font_path: ''
+  font_size: 18
+rest:
+  enabled: true
+  suggest_after_min: 120.0
+  break_reset_min: 10.0
+  rest_yawn_window_min: 10.0
+  rest_yawn_count: 3
+  rest_score_thresh: 60.0
+  rest_score_events: 3
+  rest_score_window_min: 30.0
+  rest_cooldown_min: 20.0
+notify:
+  enabled: false
+  min_level: DANGER
+  dedupe_s: 30.0
+  max_per_hour: 12
+  timeout_s: 5.0
+  max_retries: 2
+  device_id: ''
+  dry_run: false
+  webhook_url: ''
+  telegram_enabled: false
+  mqtt_enabled: false
+  mqtt_broker: ''
+  mqtt_port: 1883
+  mqtt_topic: drowsy/alerts
+  gpio_enabled: false
+  gpio_led_pin: 17
+  gpio_buzzer_pin: 27
+smoothing:
+  enabled: false
+  method: ema
+  alpha: 0.5
+  label_vote_n: 3
+  max_added_latency_s: 0.2
+scheduler:
+  enabled: false
+  target_fps: 15.0
+  max_skip: 2
+  max_stale_s: 0.4
+  ema_alpha: 0.3
+profiler:
+  enabled: false
+  out_path: profile.json
+service:
+  host: 127.0.0.1
+  port: 8000
+  ws_hz: 5.0
+  watchdog_s: 5.0
+  watchdog_backoff_base_s: 1.0
+  watchdog_backoff_max_s: 30.0
+  max_post_bytes: 4096
+  max_post_per_min: 60
+  serve_video: false

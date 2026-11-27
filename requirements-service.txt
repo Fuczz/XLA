@@ -1,0 +1,4 @@
+# Thư viện tùy chọn cho dịch vụ headless FastAPI (Giai đoạn 10)
+fastapi>=0.110
+uvicorn>=0.29
+httpx>=0.27          # phục vụ TestClient trong tests/test_service_api.py

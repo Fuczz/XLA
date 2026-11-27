@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+runs/
+datasets/*
+!datasets/raw/.gitkeep
+models/*
+!models/.gitkeep
+profiles/
+reports/
+clips/
+drowsy-detector.zip
+*.csv
+!tests/fixtures/*.csv
+!tests/regression/data/*.csv

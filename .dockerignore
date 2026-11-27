@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+*.pyc
+datasets/
+models/
+profiles/
+reports/
+clips/
+runs/
+.env
+*.env
+*.zip
+*.log

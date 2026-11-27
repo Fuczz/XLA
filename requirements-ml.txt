@@ -1,0 +1,2 @@
+# Thư viện tùy chọn cho huấn luyện bộ phân loại điểm buồn ngủ (Giai đoạn 5)
+scikit-learn>=1.3
