@@ -6,10 +6,15 @@ datasets/*
 !datasets/raw/.gitkeep
 models/*
 !models/.gitkeep
+!models/best.pt
+!models/best.json
+models/backups/
 profiles/
 reports/
 clips/
-drowsy-detector.zip
+fix/
+prompts/
+*.zip
 *.csv
 !tests/fixtures/*.csv
 !tests/regression/data/*.csv
