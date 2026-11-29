@@ -110,6 +110,10 @@ def run_app() -> None:
         st.session_state.active_profile = ""
     if "temp_video_path" not in st.session_state:
         st.session_state.temp_video_path = None
+    if "alert_events" not in st.session_state:
+        st.session_state.alert_events = []
+    if "exported_video_bytes" not in st.session_state:
+        st.session_state.exported_video_bytes = None
 
     cfg: Config = st.session_state.cfg
 
@@ -159,8 +163,38 @@ def run_app() -> None:
                 st.session_state.temp_video_path = tmp.name
             source_val = st.session_state.temp_video_path or ""
 
-        cfg.backend = st.selectbox("Backend nhận diện", ["mediapipe", "yolo"],
-                                   index=0 if cfg.backend == "mediapipe" else 1)
+        backends = ["yolo", "onnx", "mediapipe"]
+        cur_b_idx = backends.index(cfg.backend) if cfg.backend in backends else 0
+        cfg.backend = st.selectbox("Backend nhận diện", backends, index=cur_b_idx)
+
+        if cfg.backend == "onnx" and Path("models/best_320.onnx").exists():
+            onnx_mode = st.radio(
+                "Tốc độ ONNX",
+                ["Nhanh CPU (320×320)", "Chuẩn (640×640)"],
+                index=0 if cfg.onnx.imgsz <= 320 else 1,
+                horizontal=True,
+            )
+            if onnx_mode.startswith("Nhanh"):
+                cfg.onnx.weights = "models/best_320.onnx"
+                cfg.onnx.imgsz = 320
+            else:
+                cfg.onnx.weights = "models/best.onnx"
+                cfg.onnx.imgsz = 640
+
+        # Tùy chọn nâng cao (Hybrid tư thế đầu, CLAHE ban đêm, làm mượt, xuất video)
+        st.subheader("Tùy chọn nâng cao")
+        if cfg.backend in ("yolo", "onnx"):
+            hp_cur = cfg.yolo.head_pose if cfg.backend == "yolo" else cfg.onnx.head_pose
+            hp_on = st.checkbox("Tư thế đầu Hybrid (gật gù / quay đầu)", value=bool(hp_cur))
+            if cfg.backend == "yolo":
+                cfg.yolo.head_pose = hp_on
+            else:
+                cfg.onnx.head_pose = hp_on
+        cfg.lighting.enabled = st.checkbox("Tăng sáng ban đêm (CLAHE)", value=bool(cfg.lighting.enabled))
+        cfg.smoothing.enabled = st.checkbox("Làm mượt khung hình (Smoothing)", value=bool(cfg.smoothing.enabled))
+        export_video_opt = False
+        if src_mode == "Tải video lên":
+            export_video_opt = st.checkbox("Xuất video kết quả (.mp4)", value=True)
 
         # Thanh trượt ngưỡng
         st.subheader("Ngưỡng cảnh báo")
@@ -168,8 +202,9 @@ def run_app() -> None:
             cfg.mediapipe.ear_thresh = st.slider("Ngưỡng EAR (nhắm mắt)", 0.10, 0.35, float(cfg.mediapipe.ear_thresh), 0.01)
             cfg.mediapipe.mar_thresh = st.slider("Ngưỡng MAR (ngáp)", 0.30, 1.00, float(cfg.mediapipe.mar_thresh), 0.02)
         else:
-            cfg.yolo.conf["eye_closed"] = st.slider("Conf eye_closed", 0.10, 0.90, float(cfg.yolo.conf["eye_closed"]), 0.05)
-            cfg.yolo.conf["yawn"] = st.slider("Conf yawn", 0.10, 0.90, float(cfg.yolo.conf["yawn"]), 0.05)
+            conf_map = cfg.yolo.conf if cfg.backend == "yolo" else cfg.onnx.conf
+            conf_map["eye_closed"] = st.slider("Conf eye_closed", 0.10, 0.90, float(conf_map["eye_closed"]), 0.05)
+            conf_map["yawn"] = st.slider("Conf yawn", 0.10, 0.90, float(conf_map["yawn"]), 0.05)
 
         cfg.temporal.warn_closed_s = st.slider("Nhắm mắt WARNING (s)", 0.5, 3.0, float(cfg.temporal.warn_closed_s), 0.1)
         cfg.temporal.danger_closed_s = st.slider("Nhắm mắt DANGER (s)", 1.0, 5.0, float(cfg.temporal.danger_closed_s), 0.1)
@@ -214,6 +249,8 @@ def run_app() -> None:
                 else:
                     st.session_state.session = sess
                     st.session_state.history.clear()
+                    st.session_state.alert_events = []
+                    st.session_state.exported_video_bytes = None
                     st.session_state.running = True
             except Exception as exc:
                 st.error(f"Không thể khởi tạo phiên giám sát: {exc}")
@@ -237,39 +274,85 @@ def run_app() -> None:
         video_slot = col_vid.empty()
         metrics_slot = col_stat.empty()
         chart_slot = st.empty()
+        events_slot = st.empty()
 
         if st.session_state.running and st.session_state.session is not None:
             sess: DetectionSession = st.session_state.session
             frame_i = 0
-            while st.session_state.running:
-                res = sess.read_and_process(draw=True)
-                if res is None:
-                    rep = sess.save_report()
-                    sess.close()
-                    st.session_state.session = None
-                    st.session_state.running = False
-                    if rep is not None:
-                        st.info(f"Kết thúc nguồn video. Đã lưu báo cáo: {rep.name}")
-                    break
+            prev_level = Level.OK
+            writer = None
+            out_vid_path = None
+            try:
+                while st.session_state.running:
+                    res = sess.read_and_process(draw=True)
+                    if res is None:
+                        rep = sess.save_report()
+                        sess.close()
+                        st.session_state.session = None
+                        st.session_state.running = False
+                        if writer is not None:
+                            writer.release()
+                            writer = None
+                            if out_vid_path and Path(out_vid_path).exists():
+                                st.session_state.exported_video_bytes = Path(out_vid_path).read_bytes()
+                        if rep is not None:
+                            st.info(f"Kết thúc nguồn video. Đã lưu báo cáo: {rep.name}")
+                        break
 
-                bg, text = banner_info(res.state, res.fault_reason)
-                banner_slot.markdown(
-                    f'<div style="background:{bg};color:white;padding:12px 16px;border-radius:8px;'
-                    f'font-weight:700;font-size:18px;margin-bottom:10px;">{text}</div>',
-                    unsafe_allow_html=True,
-                )
-                rgb = cv2.cvtColor(res.frame_bgr, cv2.COLOR_BGR2RGB)
-                video_slot.image(rgb, channels="RGB", use_column_width=True)
+                    if export_video_opt and sess.is_file:
+                        if writer is None:
+                            fh, fw = res.frame_bgr.shape[:2]
+                            vid_fps = (sess.cap.get(cv2.CAP_PROP_FPS) if sess.cap is not None else 0.0) or 20.0
+                            tmp_out = tempfile.NamedTemporaryFile(delete=False, suffix=".mp4")
+                            out_vid_path = tmp_out.name
+                            tmp_out.close()
+                            writer = cv2.VideoWriter(
+                                out_vid_path, cv2.VideoWriter_fourcc(*"mp4v"), float(vid_fps), (fw, fh)
+                            )
+                        writer.write(res.frame_bgr)
 
-                st.session_state.history.append(res)
-                if frame_i % 3 == 0:
-                    metrics_slot.table(format_metrics_dict(res))
-                if frame_i % 6 == 0:
-                    chart_slot.line_chart(st.session_state.history.as_chart_dict(), height=200)
-                frame_i += 1
-                time.sleep(0.01)
+                    if res.state.level != Level.OK and res.state.level != prev_level:
+                        st.session_state.alert_events.append({
+                            "Thời điểm (s)": round(res.t, 2),
+                            "Mức": res.state.level.name,
+                            "Lý do": ", ".join(res.state.reasons),
+                            "Điểm": f"{res.state.score:.0f}/100",
+                        })
+                    prev_level = res.state.level
+
+                    bg, text = banner_info(res.state, res.fault_reason)
+                    banner_slot.markdown(
+                        f'<div style="background:{bg};color:white;padding:12px 16px;border-radius:8px;'
+                        f'font-weight:700;font-size:18px;margin-bottom:10px;">{text}</div>',
+                        unsafe_allow_html=True,
+                    )
+                    rgb = cv2.cvtColor(res.frame_bgr, cv2.COLOR_BGR2RGB)
+                    video_slot.image(rgb, channels="RGB", use_column_width=True)
+
+                    st.session_state.history.append(res)
+                    if frame_i % 3 == 0:
+                        metrics_slot.table(format_metrics_dict(res))
+                    if frame_i % 6 == 0:
+                        chart_slot.line_chart(st.session_state.history.as_chart_dict(), height=200)
+                        if st.session_state.alert_events:
+                            events_slot.dataframe(st.session_state.alert_events[-15:], use_container_width=True)
+                    frame_i += 1
+                    time.sleep(0.01)
+            finally:
+                if writer is not None:
+                    writer.release()
         else:
             banner_slot.info("Nhấn **Bắt đầu** ở thanh bên trái để mở camera hoặc phân tích video.")
+            if st.session_state.alert_events:
+                st.subheader("Lịch sử cảnh báo phiên gần nhất")
+                events_slot.dataframe(st.session_state.alert_events, use_container_width=True)
+            if st.session_state.exported_video_bytes:
+                st.download_button(
+                    "Tải video kết quả đã vẽ khung (.mp4)",
+                    data=st.session_state.exported_video_bytes,
+                    file_name="drowsy_annotated_result.mp4",
+                    mime="video/mp4",
+                )
 
     with tab_reports:
         st.subheader("Lịch sử báo cáo chuyến đi (`reports/*.json`)")

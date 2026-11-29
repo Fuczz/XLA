@@ -18,6 +18,7 @@ from .clip_recorder import ClipRecorder
 from .config import Config, save_config
 from .detectors.base import Detector, Observation
 from .frame_quality import compute_frame_stats
+from .head_pose import MediaPipeHeadPoseEstimator
 from .i18n import t as tr, translate_reasons
 from .lighting import LightingManager, LightingMode
 from .monitor import DrowsinessMonitor, Level, State
@@ -55,6 +56,27 @@ class FrameResult:
     calib_result: Optional[dict] = None
 
 
+class HybridHeadPoseDetector(Detector):
+    """Bọc detector YOLO/ONNX để bổ sung tư thế đầu (pitch/yaw/roll) mà giữ nguyên nhận diện mắt/miệng của YOLO."""
+
+    def __init__(self, base: Detector, alpha: float = 0.4):
+        self.base = base
+        self.supports_calibration = getattr(base, "supports_calibration", False)
+        self.pose = MediaPipeHeadPoseEstimator(alpha=alpha)
+
+    def detect(self, frame_bgr, t: float) -> Observation:
+        obs = self.base.detect(frame_bgr, t)
+        if obs.face_found and obs.head_pitch is None and self.pose.available:
+            angles = self.pose.estimate(frame_bgr)
+            if angles is not None:
+                obs.head_pitch, obs.head_yaw, obs.head_roll = angles
+        return obs
+
+    def close(self) -> None:
+        self.pose.close()
+        self.base.close()
+
+
 def format_backend_summary(cfg: Config) -> str:
     """Tạo dòng tóm tắt ngắn backend, đường dẫn weights và metadata model/dataset lúc khởi động."""
     backend = cfg.backend
@@ -62,7 +84,10 @@ def format_backend_summary(cfg: Config) -> str:
         return "[backend] mediapipe (MediaPipe FaceMesh EAR/MAR)"
     if backend in ("yolo", "onnx"):
         weights = cfg.yolo.weights if backend == "yolo" else cfg.onnx.weights
+        hp = cfg.yolo.head_pose if backend == "yolo" else cfg.onnx.head_pose
         parts = [f"[backend] {backend}", f"weights={weights}"]
+        if hp:
+            parts.append("head_pose=hybrid")
         meta_p = Path(weights).with_suffix(".json")
         if meta_p.exists():
             try:
@@ -83,10 +108,12 @@ def format_backend_summary(cfg: Config) -> str:
 def build_detector(cfg: Config) -> Detector:
     if cfg.backend == "yolo":
         from .detectors.yolo_backend import YoloDetector
-        return YoloDetector(cfg.yolo, driver_cfg=cfg.driver_select)
+        det: Detector = YoloDetector(cfg.yolo, driver_cfg=cfg.driver_select)
+        return HybridHeadPoseDetector(det, alpha=cfg.mediapipe.head_pose_alpha) if cfg.yolo.head_pose else det
     if cfg.backend == "onnx":
         from .detectors.onnx_backend import OnnxDetector
-        return OnnxDetector(cfg.onnx, driver_cfg=cfg.driver_select)
+        det = OnnxDetector(cfg.onnx, driver_cfg=cfg.driver_select)
+        return HybridHeadPoseDetector(det, alpha=cfg.mediapipe.head_pose_alpha) if cfg.onnx.head_pose else det
     if cfg.backend == "mediapipe":
         from .detectors.mediapipe_backend import MediaPipeDetector
         return MediaPipeDetector(cfg.mediapipe, driver_cfg=cfg.driver_select, eyewear_cfg=cfg.eyewear)

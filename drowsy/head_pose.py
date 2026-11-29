@@ -140,3 +140,50 @@ class AngleSmoother:
                 a * roll + (1.0 - a) * r0,
             )
         return self._state
+
+
+class MediaPipeHeadPoseEstimator:
+    """Bộ ước lượng tư thế đầu nhẹ (chỉ lấy 6 điểm mốc) dùng để bổ sung cho backend YOLO/ONNX."""
+
+    def __init__(self, alpha: float = 0.4):
+        self._smoother = AngleSmoother(alpha=alpha)
+        self._mesh = None
+        self.available = False
+        try:
+            import mediapipe as mp
+            self._mesh = mp.solutions.face_mesh.FaceMesh(
+                static_image_mode=False,
+                max_num_faces=1,
+                refine_landmarks=False,
+                min_detection_confidence=0.5,
+                min_tracking_confidence=0.5,
+            )
+            self.available = True
+        except Exception:
+            self._mesh = None
+            self.available = False
+
+    def estimate(self, frame_bgr: np.ndarray) -> Optional[Tuple[float, float, float]]:
+        if not self.available or self._mesh is None:
+            return None
+        h, w = frame_bgr.shape[:2]
+        rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+        res = self._mesh.process(rgb)
+        if not res.multi_face_landmarks:
+            self._smoother.reset()
+            return None
+        lm = res.multi_face_landmarks[0].landmark
+        pts6 = np.array([[lm[i].x * w, lm[i].y * h] for i in HEAD_POSE_INDICES], dtype=np.float64)
+        pose = estimate_head_pose(pts6, w, h)
+        if pose is None:
+            return None
+        return self._smoother.update(*pose)
+
+    def close(self) -> None:
+        if self._mesh is not None:
+            try:
+                self._mesh.close()
+            except Exception:
+                pass
+            self._mesh = None
+            self.available = False

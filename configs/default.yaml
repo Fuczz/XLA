@@ -8,12 +8,13 @@ yolo:
   imgsz: 640
   iou: 0.5
   device: ''
+  head_pose: true
   conf:
-    face: 0.69
-    eye_open: 0.71
-    eye_closed: 0.15
-    mouth_closed: 0.49
-    yawn: 0.53
+    face: 0.75
+    eye_open: 0.67
+    eye_closed: 0.18
+    mouth_closed: 0.21
+    yawn: 0.37
 onnx:
   weights: models/best.onnx
   imgsz: 640
@@ -21,12 +22,13 @@ onnx:
   providers:
   - cpu
   num_threads: 0
+  head_pose: true
   conf:
-    face: 0.69
-    eye_open: 0.71
-    eye_closed: 0.15
-    mouth_closed: 0.49
-    yawn: 0.53
+    face: 0.75
+    eye_open: 0.67
+    eye_closed: 0.18
+    mouth_closed: 0.21
+    yawn: 0.37
 mediapipe:
   ear_thresh: 0.21
   mar_thresh: 0.6

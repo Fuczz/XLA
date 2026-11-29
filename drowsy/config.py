@@ -12,6 +12,7 @@ class YoloCfg:
     imgsz: int = 640
     iou: float = 0.5
     device: str = ""  # "" = tự chọn, "cpu", "0" (GPU đầu tiên)
+    head_pose: bool = False  # True = kết hợp ước lượng tư thế đầu (gật gù / quay đầu) bằng FaceMesh nhẹ
     # Ngưỡng tin cậy theo từng lớp. Chạy scripts/tune_threshold.py để tự tìm từ tập val.
     conf: dict = dc.field(default_factory=lambda: {
         "face": 0.50, "eye_open": 0.40, "eye_closed": 0.40,
@@ -224,6 +225,7 @@ class OnnxCfg:
     iou: float = 0.5
     providers: list = dc.field(default_factory=lambda: ["cpu"])  # cpu|cuda|openvino|coreml|tensorrt
     num_threads: int = 0                # 0 = tự chọn bởi onnxruntime
+    head_pose: bool = False             # True = kết hợp ước lượng tư thế đầu (gật gù / quay đầu)
     conf: dict = dc.field(default_factory=lambda: {
         "face": 0.50, "eye_open": 0.40, "eye_closed": 0.40,
         "mouth_closed": 0.40, "yawn": 0.50,

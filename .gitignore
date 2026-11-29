@@ -8,7 +8,10 @@ models/*
 !models/.gitkeep
 !models/best.pt
 !models/best.json
+!models/best_320.onnx
+!models/best_320.json
 models/backups/
+configs/_onnx320_runtime.yaml
 profiles/
 reports/
 clips/

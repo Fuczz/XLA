@@ -1,0 +1,93 @@
+{
+  "created_at": "2026-11-29T15:23:50",
+  "git_commit": "unknown",
+  "dataset_version": "drowsy_v3_20261129",
+  "dataset_hash": "894cb6915053f06d",
+  "params": {
+    "model": "yolov8n.pt",
+    "epochs": 80,
+    "imgsz": 640,
+    "batch": 16,
+    "patience": 20,
+    "seed": 0
+  },
+  "versions": {
+    "python": "3.13.16",
+    "ultralytics": "8.4.220",
+    "torch": "2.14.1+cu130"
+  },
+  "metrics": {
+    "split": "test",
+    "test_map50": 0.7736280049894567,
+    "test_map50_95": 0.44096579354323645,
+    "test_precision": 0.7685781339970834,
+    "test_recall": 0.7629881144334513,
+    "per_class": {
+      "face": {
+        "class_id": 0,
+        "precision": 0.9848065208584711,
+        "recall": 0.990909090909091,
+        "ap50": 0.9855085508550852,
+        "ap50_95": 0.744624430049279,
+        "images": 110,
+        "instances": 110,
+        "status": "ok"
+      },
+      "eye_open": {
+        "class_id": 1,
+        "precision": 0.7359866272288234,
+        "recall": 0.8141037066363,
+        "ap50": 0.7834454957887128,
+        "ap50_95": 0.4964201102250915,
+        "images": 57,
+        "instances": 113,
+        "status": "ok"
+      },
+      "eye_closed": {
+        "class_id": 2,
+        "precision": 0.7331279452164908,
+        "recall": 0.7452830188679245,
+        "ap50": 0.7846783213475619,
+        "ap50_95": 0.3321649896620601,
+        "images": 53,
+        "instances": 106,
+        "status": "ok"
+      },
+      "mouth_closed": {
+        "class_id": 3,
+        "precision": 0.8369197155829275,
+        "recall": 0.8023255813953488,
+        "ap50": 0.8401587592749334,
+        "ap50_95": 0.34810875536932456,
+        "images": 86,
+        "instances": 86,
+        "status": "ok"
+      },
+      "yawn": {
+        "class_id": 4,
+        "precision": 0.5520498610987044,
+        "recall": 0.46231917435859166,
+        "ap50": 0.4743488976809905,
+        "ap50_95": 0.28351068241042693,
+        "images": 24,
+        "instances": 24,
+        "status": "ok"
+      }
+    }
+  },
+  "tuned_conf": {
+    "face": 0.75,
+    "eye_open": 0.67,
+    "eye_closed": 0.18,
+    "mouth_closed": 0.21,
+    "yawn": 0.37
+  },
+  "names": {
+    "0": "face",
+    "1": "eye_open",
+    "2": "eye_closed",
+    "3": "mouth_closed",
+    "4": "yawn"
+  },
+  "imgsz": 320
+}
